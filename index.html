@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đấu Trường Toán Học - Lớp 4</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap');
+
+:root{
+  --navy:#161A3A;
+  --navy-light:#232A5C;
+  --purple:#6C5CE7;
+  --purple-dark:#4E3FC4;
+  --gold:#FFC93C;
+  --coral:#FF6B6B;
+  --teal:#3DD6C0;
+  --blue:#4E8CFF;
+  --cream:#F7F5FF;
+  --ink:#1B1B3A;
+}
+
+*{box-sizing:border-box;}
+
+body{
+  margin:0;
+  font-family:'Nunito',sans-serif;
+  background:radial-gradient(ellipse at top, #232A5C 0%, #131634 65%, #0C0E24 100%);
+  color:var(--cream);
+  min-height:100vh;
+  padding:32px 16px;
+  overflow-x:hidden;
+}
+
+.stars{position:fixed; inset:0; pointer-events:none; z-index:0;}
+.star{position:absolute; background:#fff; border-radius:50%; opacity:0.6;}
+
+.wrap{max-width:640px; margin:0 auto; position:relative; z-index:1;}
+
+h1.game-title{
+  font-family:'Baloo 2',sans-serif;
+  font-weight:800;
+  font-size:28px;
+  text-align:center;
+  margin:0 0 4px;
+  letter-spacing:0.5px;
+  background:linear-gradient(90deg,var(--gold),var(--teal));
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+p.game-sub{text-align:center; margin:0 0 24px; color:#B7B9E0; font-size:14px; font-weight:600;}
+
+.track-wrap{position:relative; height:64px; margin:0 0 28px;}
+.track-line{
+  position:absolute; top:50%; left:22px; right:22px; height:6px;
+  background:#2C3170; border-radius:3px; transform:translateY(-50%); overflow:hidden;
+}
+.track-fill{
+  height:100%; width:0%;
+  background:linear-gradient(90deg,var(--coral),var(--gold));
+  border-radius:3px; transition:width 0.6s cubic-bezier(.4,1.4,.6,1);
+}
+.rocket{
+  position:absolute; top:50%; left:0%;
+  transform:translate(-50%,-50%) rotate(90deg);
+  font-size:26px; transition:left 0.6s cubic-bezier(.4,1.4,.6,1);
+  filter:drop-shadow(0 0 6px rgba(255,201,60,0.6));
+}
+.planet{
+  position:absolute; top:50%; width:14px; height:14px; border-radius:50%;
+  transform:translate(-50%,-50%); border:2px solid #0C0E24;
+}
+
+.card{
+  background:var(--navy-light);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:20px;
+  padding:28px 24px;
+  box-shadow:0 20px 50px rgba(0,0,0,0.35);
+}
+
+.diff-row{display:flex; gap:8px; justify-content:center; margin-bottom:20px; flex-wrap:wrap;}
+.diff-btn{
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.12);
+  color:#B7B9E0;
+  font-family:'Baloo 2',sans-serif;
+  font-weight:700;
+  font-size:13px;
+  padding:8px 18px;
+  border-radius:999px;
+  cursor:pointer;
+}
+.diff-btn:hover:not(.active){background:rgba(255,255,255,0.1);}
+.diff-btn.active{
+  background:linear-gradient(90deg,var(--coral),var(--gold));
+  color:var(--ink);
+  border-color:transparent;
+}
+
+.meta-row{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:10px; font-family:'Baloo 2',sans-serif; font-weight:600; font-size:13px;
+}
+.pill{
+  background:rgba(255,255,255,0.06); padding:6px 12px; border-radius:999px;
+  display:flex; align-items:center; gap:6px;
+}
+.pill.score{color:var(--gold);}
+.pill.timer{color:var(--coral);}
+.pill.streak{color:var(--teal);}
+
+.deck-info{font-size:12px; color:#9FA3D6; margin-bottom:12px; font-weight:700; letter-spacing:0.3px;}
+
+.qnum{font-size:13px; color:#9FA3D6; font-weight:700; margin-bottom:8px; letter-spacing:0.5px;}
+.qtext{
+  font-family:'Baloo 2',sans-serif; font-size:22px; font-weight:700;
+  line-height:1.4; margin-bottom:22px; color:#fff; min-height:60px;
+}
+
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+.ans-btn{
+  display:flex; align-items:center; gap:10px; padding:16px 14px;
+  border:none; border-radius:14px; font-family:'Nunito',sans-serif;
+  font-size:16px; font-weight:700; color:#fff; cursor:pointer; text-align:left;
+  transition:transform 0.12s ease, filter 0.12s ease;
+}
+.ans-btn:hover:not(:disabled){transform:translateY(-2px); filter:brightness(1.08);}
+.ans-btn:active:not(:disabled){transform:translateY(0px) scale(0.98);}
+.ans-btn:disabled{cursor:default;}
+.ans-btn .shape{width:18px; height:18px; flex-shrink:0; display:inline-block;}
+.a0{background:var(--coral);}
+.a1{background:var(--blue);}
+.a2{background:var(--gold); color:var(--ink);}
+.a3{background:var(--teal); color:var(--ink);}
+.ans-btn.correct{background:#3CC77B !important; color:#fff !important;}
+.ans-btn.wrong{background:#3A3F72 !important; opacity:0.5;}
+.ans-btn.dim{opacity:0.35;}
+
+.feedback{
+  text-align:center; font-family:'Baloo 2',sans-serif; font-weight:700; font-size:15px;
+  margin-top:16px; min-height:22px; color:var(--gold);
+}
+
+.next-btn{
+  display:block; margin:18px auto 0; background:var(--purple); color:#fff;
+  border:none; font-family:'Baloo 2',sans-serif; font-weight:700; font-size:15px;
+  padding:12px 32px; border-radius:999px; cursor:pointer; visibility:hidden;
+}
+.next-btn.show{visibility:visible;}
+.next-btn:hover{background:var(--purple-dark);}
+
+.center-card{text-align:center; padding:32px 24px;}
+.center-card .big-icon{font-size:48px; margin-bottom:8px;}
+.center-card h2{font-family:'Baloo 2',sans-serif; font-size:22px; margin:0 0 8px;}
+.center-card p{color:#B7B9E0; font-size:14px; margin:0 0 20px; line-height:1.6;}
+
+.deck-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; text-align:left;}
+.deck-card{
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);
+  border-radius:16px; padding:16px; cursor:pointer;
+  transition:transform 0.12s ease, background 0.12s ease;
+}
+.deck-card:hover{transform:translateY(-3px); background:rgba(255,255,255,0.09);}
+.deck-card .deck-icon{font-size:26px; margin-bottom:8px; display:block;}
+.deck-card .deck-title{font-family:'Baloo 2',sans-serif; font-weight:700; font-size:14px; color:#fff; margin-bottom:4px;}
+.deck-card .deck-desc{font-size:12px; color:#9FA3D6; line-height:1.4;}
+.deck-card.featured{border-color:rgba(255,201,60,0.5); background:rgba(255,201,60,0.08);}
+
+.result-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+.start-btn{
+  background:linear-gradient(90deg,var(--coral),var(--gold)); color:var(--ink); border:none;
+  font-family:'Baloo 2',sans-serif; font-weight:800; font-size:15px;
+  padding:13px 28px; border-radius:999px; cursor:pointer;
+}
+.start-btn:hover{filter:brightness(1.05);}
+.ghost-btn{
+  background:transparent; color:var(--cream); border:1px solid rgba(255,255,255,0.25);
+  font-family:'Baloo 2',sans-serif; font-weight:700; font-size:15px;
+  padding:13px 26px; border-radius:999px; cursor:pointer;
+}
+.ghost-btn:hover{background:rgba(255,255,255,0.08);}
+
+.result-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px;}
+.stat{background:rgba(255,255,255,0.05); border-radius:14px; padding:16px;}
+.stat .num{font-family:'Baloo 2',sans-serif; font-size:26px; font-weight:800; color:var(--gold);}
+.stat .lbl{font-size:12px; color:#9FA3D6; font-weight:700; margin-top:2px;}
+
+.hidden{display:none !important;}
+
+@media (max-width:420px){
+  .answers{grid-template-columns:1fr;}
+  .qtext{font-size:19px;}
+  .deck-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+
+<div class="wrap">
+  <h1 class="game-title">Đấu Trường Toán Học</h1>
+  <p class="game-sub">Bài tập về nhà · Lớp 4 · Du hành cùng chú phi hành gia nhỏ</p>
+
+  <div class="track-wrap" id="trackWrap">
+    <div class="track-line"><div class="track-fill" id="trackFill"></div></div>
+    <div class="rocket" id="rocket">🚀</div>
+  </div>
+
+  <!-- DECK SELECTION SCREEN -->
+  <div class="card center-card" id="startScreen">
+    <div class="big-icon">🪐</div>
+    <h2>Chọn độ khó rồi chọn bộ đề!</h2>
+    <p>8 bộ đề, mỗi bộ tạo câu hỏi ngẫu nhiên không giới hạn — mỗi lượt chơi 30 câu, mỗi câu 60 giây suy nghĩ.</p>
+    <div class="diff-row" id="diffRow">
+      <button class="diff-btn" data-diff="easy" onclick="setDifficulty('easy')">🟢 Dễ</button>
+      <button class="diff-btn active" data-diff="medium" onclick="setDifficulty('medium')">🟡 Vừa</button>
+      <button class="diff-btn" data-diff="hard" onclick="setDifficulty('hard')">🔴 Khó</button>
+    </div>
+    <div class="deck-grid" id="deckGrid"></div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div class="card hidden" id="quizScreen">
+    <div class="meta-row">
+      <div class="pill score">⭐ <span id="scoreVal">0</span> điểm</div>
+      <div class="pill timer">⏱ <span id="timerVal">60</span>s</div>
+      <div class="pill streak">🔥 <span id="streakVal">0</span></div>
+    </div>
+    <div class="deck-info" id="deckInfo"></div>
+    <div class="qnum" id="qNum">CÂU 1/30</div>
+    <div class="qtext" id="qText"></div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Câu tiếp theo →</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="card center-card hidden" id="resultScreen">
+    <div class="big-icon" id="resultIcon">🏆</div>
+    <h2 id="resultTitle">Hạ cánh thành công!</h2>
+    <p id="resultSub">Xem lại kết quả của em bên dưới.</p>
+    <div class="result-grid">
+      <div class="stat"><div class="num" id="finalScore">0</div><div class="lbl">Điểm số</div></div>
+      <div class="stat"><div class="num" id="finalCorrect">0/30</div><div class="lbl">Câu đúng</div></div>
+    </div>
+    <div class="result-actions">
+      <button class="start-btn" onclick="replaySameSet()">Chơi lại bộ này</button>
+      <button class="ghost-btn" onclick="showDeckMenu()">Chọn bộ đề khác</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function fmt(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+function makeMC(correctVal, distractors, formatter){
+  formatter = formatter || (v=>fmt(v));
+  let vals=[correctVal, ...distractors].filter(v=>v>=0);
+  vals=[...new Set(vals)];
+  let guard=0;
+  while(vals.length<4 && guard<20){
+    guard++;
+    const d=correctVal+randInt(-15,15)*(randInt(1,3)||1);
+    if(d>=0 && !vals.includes(d)) vals.push(d);
+  }
+  vals=vals.slice(0,4);
+  for(let i=vals.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [vals[i],vals[j]]=[vals[j],vals[i]];
+  }
+  return {opts: vals.map(formatter), correct: vals.indexOf(correctVal)};
+}
+
+/* ---------- difficulty configs ---------- */
+const DIFFICULTY_CONFIG = {
+  easy: {
+    congtru:{min:100, max:4999},
+    nhanA:[10,99], nhanB:[2,9],
+    chiaD:[2,9], chiaQ:[5,50], chiaRem:0.1,
+    phanSoMaxDenom:6,
+    hinhMin:3, hinhMax:10,
+    doLuongVal:[1,5],
+    loivanSmall:[5,30], loivanBig:[5,20],
+    tbNums:[5,20],
+    daySoStart:[1,10], daySoStep:[2,5]
+  },
+  medium: {
+    congtru:{min:1000, max:89999},
+    nhanA:[100,999], nhanB:[2,9],
+    chiaD:[2,9], chiaQ:[10,999], chiaRem:0.4,
+    phanSoMaxDenom:10,
+    hinhMin:5, hinhMax:20,
+    doLuongVal:[2,9],
+    loivanSmall:[10,80], loivanBig:[5,40],
+    tbNums:[5,50],
+    daySoStart:[1,20], daySoStep:[2,10]
+  },
+  hard: {
+    congtru:{min:10000, max:999999},
+    nhanA:[100,9999], nhanB:[2,99],
+    chiaD:[3,12], chiaQ:[100,9999], chiaRem:0.6,
+    phanSoMaxDenom:15,
+    hinhMin:10, hinhMax:60,
+    doLuongVal:[5,99],
+    loivanSmall:[50,300], loivanBig:[20,150],
+    tbNums:[20,200],
+    daySoStart:[10,100], daySoStep:[5,30]
+  }
+};
+const DIFF_LABEL = {easy:'Dễ', medium:'Vừa', hard:'Khó'};
+
+/* ---------- question generators (each takes a difficulty config) ---------- */
+function genCongTru(cfg){
+  const {min,max}=cfg.congtru;
+  const op=Math.random()<0.5;
+  let a,b,ans,qtext;
+  if(op){
+    a=randInt(min,max); b=randInt(min,max); ans=a+b;
+    qtext=`${fmt(a)} + ${fmt(b)} = ?`;
+  } else {
+    a=randInt(min+1,max); b=randInt(min,a-1); ans=a-b;
+    qtext=`${fmt(a)} − ${fmt(b)} = ?`;
+  }
+  const mc=makeMC(ans,[ans+randInt(1,50), ans-randInt(1,50), ans+randInt(51,200)]);
+  return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Cộng trừ"};
+}
+
+function genNhan(cfg){
+  const a=randInt(cfg.nhanA[0],cfg.nhanA[1]);
+  const b=randInt(cfg.nhanB[0],cfg.nhanB[1]);
+  const ans=a*b;
+  const qtext=`${fmt(a)} × ${fmt(b)} = ?`;
+  const mc=makeMC(ans,[ans+b, ans-b, ans+a]);
+  return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Phép nhân"};
+}
+
+function genChia(cfg){
+  const d=randInt(cfg.chiaD[0],cfg.chiaD[1]);
+  const q=randInt(cfg.chiaQ[0],cfg.chiaQ[1]);
+  const hasR=Math.random()<cfg.chiaRem;
+  const r=hasR?randInt(1,d-1):0;
+  const dividend=d*q+r;
+  const qtext=`${fmt(dividend)} : ${d} = ?`;
+  const correctText=r===0?`${fmt(q)}`:`${fmt(q)} dư ${r}`;
+  let vals=[correctText,
+    `${fmt(q+1)}${r?(' dư '+r):''}`,
+    `${fmt(Math.max(q-1,0))}${r?(' dư '+r):''}`,
+    r===0?`${fmt(q)} dư ${randInt(1,d-1)}`:`${fmt(q)}`
+  ];
+  vals=[...new Set(vals)];
+  while(vals.length<4) vals.push(`${fmt(q+randInt(2,5))}`);
+  vals=vals.slice(0,4);
+  if(!vals.includes(correctText)) vals[0]=correctText;
+  for(let i=vals.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [vals[i],vals[j]]=[vals[j],vals[i]];}
+  return {q:qtext, opts:vals, correct:vals.indexOf(correctText), topic:"Phép chia"};
+}
+
+function genPhanSo(cfg){
+  const maxD=Math.max(cfg.phanSoMaxDenom,6);
+  const type=randInt(1,3);
+  if(type===1){
+    const n1=randInt(1,maxD-1), d1=randInt(n1+1,maxD);
+    const n2=randInt(1,maxD-1), d2=randInt(n2+1,maxD);
+    if(Math.abs(n1/d1 - n2/d2) < 0.001) return genPhanSo(cfg);
+    const bigger=(n1/d1>n2/d2)?`${n1}/${d1}`:`${n2}/${d2}`;
+    const smaller=(n1/d1>n2/d2)?`${n2}/${d2}`:`${n1}/${d1}`;
+    const qtext=`Phân số nào lớn hơn: ${n1}/${d1} hay ${n2}/${d2}?`;
+    let vals=[bigger, smaller, "Bằng nhau", "Không so sánh được"];
+    for(let i=vals.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [vals[i],vals[j]]=[vals[j],vals[i]];}
+    return {q:qtext, opts:vals, correct:vals.indexOf(bigger), topic:"Phân số"};
+  } else if(type===2){
+    const g=randInt(2,6);
+    const n=randInt(1,Math.max(maxD-4,1)), d=randInt(n+1,Math.max(maxD-1,n+2));
+    const N=n*g, D=d*g;
+    const qtext=`Rút gọn phân số ${N}/${D} ta được?`;
+    const correctVal=`${n}/${d}`;
+    let vals=[correctVal, `${n+1}/${d}`, `${n}/${d+1}`, `${N}/${Math.max(D-g,1)}`];
+    vals=[...new Set(vals)];
+    while(vals.length<4) vals.push(`${n}/${d+2}`);
+    vals=vals.slice(0,4);
+    for(let i=vals.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [vals[i],vals[j]]=[vals[j],vals[i]];}
+    return {q:qtext, opts:vals, correct:vals.indexOf(correctVal), topic:"Phân số"};
+  } else {
+    const d=randInt(4,maxD);
+    let n1=randInt(1,d-2), n2=randInt(1,Math.max(d-1-n1,1));
+    const isAdd=Math.random()<0.5;
+    let ans,qtext;
+    if(isAdd){ ans=n1+n2; qtext=`${n1}/${d} + ${n2}/${d} = ?`; }
+    else { if(n1<n2)[n1,n2]=[n2,n1]; ans=n1-n2; qtext=`${n1}/${d} − ${n2}/${d} = ?`; }
+    const correctVal=`${ans}/${d}`;
+    let vals=[correctVal, `${ans+1}/${d}`, `${Math.max(ans-1,0)}/${d}`, `${ans}/${d+1}`];
+    vals=[...new Set(vals)];
+    while(vals.length<4) vals.push(`${ans+2}/${d}`);
+    vals=vals.slice(0,4);
+    for(let i=vals.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [vals[i],vals[j]]=[vals[j],vals[i]];}
+    return {q:qtext, opts:vals, correct:vals.indexOf(correctVal), topic:"Phân số"};
+  }
+}
+
+function genHinhHoc(cfg){
+  const min=cfg.hinhMin, max=cfg.hinhMax;
+  const type=randInt(1,3);
+  if(type===1){
+    const l=randInt(min+2,max), w=randInt(min,l-1);
+    const ans=(l+w)*2;
+    const qtext=`Hình chữ nhật dài ${l}cm, rộng ${w}cm. Chu vi là?`;
+    const mc=makeMC(ans,[ans+2,ans-2,l*w], v=>`${fmt(v)}cm`);
+    return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Hình học"};
+  } else if(type===2){
+    const s=randInt(min,max);
+    const ans=s*s;
+    const qtext=`Hình vuông cạnh ${s}cm. Diện tích là?`;
+    const mc=makeMC(ans,[s*4, ans+s, Math.max(ans-s,1)], v=>`${fmt(v)}cm²`);
+    return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Hình học"};
+  } else {
+    const l=randInt(min+2,max), w=randInt(min,l-1);
+    const ans=l*w;
+    const qtext=`Hình chữ nhật dài ${l}cm, rộng ${w}cm. Diện tích là?`;
+    const mc=makeMC(ans,[(l+w)*2, ans+w, Math.max(ans-w,1)], v=>`${fmt(v)}cm²`);
+    return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Hình học"};
+  }
+}
+
+const CONVERSIONS=[
+  {u1:'km',u2:'m',mult:1000},{u1:'m',u2:'cm',mult:100},
+  {u1:'kg',u2:'g',mult:1000},{u1:'tấn',u2:'kg',mult:1000},
+  {u1:'giờ',u2:'phút',mult:60},{u1:'phút',u2:'giây',mult:60},
+  {u1:'m²',u2:'cm²',mult:10000}
+];
+function genDoLuong(cfg){
+  const c=CONVERSIONS[randInt(0,CONVERSIONS.length-1)];
+  const val=randInt(cfg.doLuongVal[0],cfg.doLuongVal[1]);
+  const ans=val*c.mult;
+  const qtext=`${val}${c.u1} = ? ${c.u2}`;
+  const mc=makeMC(ans,[ans+c.mult, Math.max(ans-c.mult,1), Math.round(ans/2)]);
+  return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Đo lường"};
+}
+
+function genLoiVan(cfg){
+  const type=randInt(1,3);
+  if(type===1){
+    const small=randInt(cfg.loivanSmall[0],cfg.loivanSmall[1]);
+    const big=small+randInt(cfg.loivanBig[0],cfg.loivanBig[1]);
+    const tong=big+small, hieu=big-small;
+    const askBig=Math.random()<0.5;
+    const ans=askBig?big:small;
+    const qtext=`Tổng hai số là ${fmt(tong)}, hiệu là ${fmt(hieu)}. Số ${askBig?'lớn':'bé'} là?`;
+    const mc=makeMC(ans,[ans+2,ans-2,Math.max(tong-ans,0)]);
+    return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Toán có lời văn"};
+  } else if(type===2){
+    const n=randInt(3,5);
+    let nums=[], sum=0;
+    for(let i=0;i<n;i++){ const v=randInt(cfg.tbNums[0],cfg.tbNums[1]); nums.push(v); sum+=v; }
+    if(sum%n!==0){ nums[n-1]+=(n-(sum%n)); sum=nums.reduce((a,b)=>a+b,0); }
+    const ans=sum/n;
+    const qtext=`Trung bình cộng của ${nums.map(fmt).join(', ')} là?`;
+    const mc=makeMC(ans,[ans+1,ans-1,ans+2]);
+    return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Trung bình cộng"};
+  } else {
+    const start=randInt(cfg.daySoStart[0],cfg.daySoStart[1]);
+    const step=randInt(cfg.daySoStep[0],cfg.daySoStep[1]);
+    const arr=[start, start+step, start+2*step, start+3*step];
+    const ans=start+4*step;
+    const qtext=`Dãy số: ${arr.map(fmt).join(', ')}, ? Số tiếp theo là?`;
+    const mc=makeMC(ans,[ans+step-1, Math.max(ans-step+1,0), ans+step+1]);
+    return {q:qtext, opts:mc.opts, correct:mc.correct, topic:"Dãy số"};
+  }
+}
+
+/* ---------- 8 bộ đề ---------- */
+const ALL_GENS=[genCongTru, genNhan, genChia, genPhanSo, genHinhHoc, genDoLuong, genLoiVan];
+const SETS=[
+  {id:1, title:"Bộ đề 1", icon:"➕", desc:"Cộng, trừ số có nhiều chữ số", gens:[genCongTru]},
+  {id:2, title:"Bộ đề 2", icon:"✖️", desc:"Phép nhân", gens:[genNhan]},
+  {id:3, title:"Bộ đề 3", icon:"➗", desc:"Phép chia hết và có dư", gens:[genChia]},
+  {id:4, title:"Bộ đề 4", icon:"🍕", desc:"Phân số: so sánh, rút gọn, cộng trừ", gens:[genPhanSo]},
+  {id:5, title:"Bộ đề 5", icon:"📐", desc:"Hình học: chu vi, diện tích", gens:[genHinhHoc]},
+  {id:6, title:"Bộ đề 6", icon:"⏱️", desc:"Đo lường: đổi đơn vị", gens:[genDoLuong]},
+  {id:7, title:"Bộ đề 7", icon:"🧮", desc:"Toán có lời văn, TB cộng, dãy số", gens:[genLoiVan]},
+  {id:8, title:"Bộ đề 8", icon:"🌌", desc:"Tổng hợp tất cả dạng toán — thử thách cuối!", gens:ALL_GENS, featured:true}
+];
+const SESSION_LEN=30;
+const TIME_LIMIT=60;
+
+function generateSession(set, n, cfg){
+  const qs=[]; const seen=new Set(); let guard=0;
+  while(qs.length<n && guard<n*40){
+    guard++;
+    const gen=set.gens[randInt(0,set.gens.length-1)];
+    const item=gen(cfg);
+    if(!seen.has(item.q)){ seen.add(item.q); qs.push(item); }
+  }
+  return qs;
+}
+
+function makeStars(){
+  const container=document.getElementById('stars');
+  let html='';
+  for(let i=0;i<60;i++){
+    const size=Math.random()*2+1;
+    html+=`<div class="star" style="width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;opacity:${Math.random()*0.7+0.2}"></div>`;
+  }
+  container.innerHTML=html;
+}
+makeStars();
+
+let currentDifficulty='medium';
+function setDifficulty(d){
+  currentDifficulty=d;
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.toggle('active', b.dataset.diff===d));
+}
+
+function renderDeckGrid(){
+  const grid=document.getElementById('deckGrid');
+  grid.innerHTML='';
+  SETS.forEach(set=>{
+    const card=document.createElement('div');
+    card.className='deck-card'+(set.featured?' featured':'');
+    card.innerHTML=`<span class="deck-icon">${set.icon}</span><div class="deck-title">${set.title}</div><div class="deck-desc">${set.desc}</div>`;
+    card.onclick=()=>startGame(set);
+    grid.appendChild(card);
+  });
+}
+renderDeckGrid();
+
+function initTrack(count){
+  const wrap=document.getElementById('trackWrap');
+  wrap.querySelectorAll('.planet').forEach(e=>e.remove());
+  const colors=["#3DD6C0","#4E8CFF","#FFC93C","#FF6B6B","#6C5CE7"];
+  const step=Math.max(1, Math.round(count/8));
+  let ci=0;
+  for(let i=step;i<count;i+=step){
+    const p=document.createElement('div');
+    p.className='planet';
+    p.style.left=(i/count*100)+'%';
+    p.style.background=colors[ci%colors.length];
+    wrap.appendChild(p);
+    ci++;
+  }
+}
+
+let questions=[];
+let currentSet=null;
+let sessionDifficulty='medium';
+let current=0, score=0, streak=0, correctCount=0;
+let timer=null, timeLeft=TIME_LIMIT;
+
+function showDeckMenu(){
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+  document.getElementById('trackFill').style.width='0%';
+  document.getElementById('rocket').style.left='0%';
+  document.getElementById('trackWrap').querySelectorAll('.planet').forEach(e=>e.remove());
+}
+
+function startGame(set){
+  currentSet=set;
+  sessionDifficulty=currentDifficulty;
+  const cfg=DIFFICULTY_CONFIG[sessionDifficulty];
+  questions=generateSession(set, SESSION_LEN, cfg);
+  current=0; score=0; streak=0; correctCount=0;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  document.getElementById('deckInfo').textContent=`${set.title} · Độ khó: ${DIFF_LABEL[sessionDifficulty]}`;
+  initTrack(questions.length);
+  updateHUD();
+  updateRocket();
+  showQuestion();
+}
+
+function replaySameSet(){
+  if(currentSet) startGame(currentSet);
+  else showDeckMenu();
+}
+
+function updateHUD(){
+  document.getElementById('scoreVal').textContent=score;
+  document.getElementById('streakVal').textContent=streak;
+}
+
+function updateRocket(){
+  const pct=(current/questions.length)*100;
+  document.getElementById('trackFill').style.width=pct+'%';
+  document.getElementById('rocket').style.left=pct+'%';
+}
+
+const shapes=["▲","●","■","◆"];
+const answerClasses=["a0","a1","a2","a3"];
+
+function showQuestion(){
+  const item=questions[current];
+  document.getElementById('qNum').textContent=`CÂU ${current+1}/${questions.length} · ${item.topic.toUpperCase()}`;
+  document.getElementById('qText').textContent=item.q;
+  document.getElementById('feedback').textContent='';
+  document.getElementById('nextBtn').classList.remove('show');
+
+  const answersEl=document.getElementById('answers');
+  answersEl.innerHTML='';
+  item.opts.forEach((opt,idx)=>{
+    const btn=document.createElement('button');
+    btn.className=`ans-btn ${answerClasses[idx]}`;
+    btn.innerHTML=`<span class="shape">${shapes[idx]}</span><span>${opt}</span>`;
+    btn.onclick=()=>selectAnswer(idx);
+    answersEl.appendChild(btn);
+  });
+
+  timeLeft=TIME_LIMIT;
+  document.getElementById('timerVal').textContent=timeLeft;
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    timeLeft--;
+    document.getElementById('timerVal').textContent=Math.max(timeLeft,0);
+    if(timeLeft<=0){ clearInterval(timer); selectAnswer(-1); }
+  },1000);
+}
+
+function selectAnswer(idx){
+  clearInterval(timer);
+  const item=questions[current];
+  const buttons=document.querySelectorAll('.ans-btn');
+  buttons.forEach((b,i)=>{
+    b.disabled=true;
+    if(i===item.correct) b.classList.add('correct');
+    else if(i===idx) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+
+  const feedback=document.getElementById('feedback');
+  if(idx===item.correct){
+    correctCount++; streak++;
+    const bonus=Math.max(20, Math.round(timeLeft*3));
+    const streakBonus=streak>=3?20:0;
+    score+=100+bonus+streakBonus;
+    feedback.textContent=streak>=3?`Chính xác! 🔥 Chuỗi đúng x${streak}`:"Chính xác! Giỏi lắm!";
+    feedback.style.color="#3CC77B";
+  } else {
+    streak=0;
+    feedback.textContent=idx===-1?"Hết giờ rồi! Đáp án đúng đã được đánh dấu.":"Chưa đúng, cố lên nhé!";
+    feedback.style.color="#FF6B6B";
+  }
+  updateHUD();
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function nextQuestion(){
+  current++;
+  updateRocket();
+  if(current>=questions.length) finishGame();
+  else showQuestion();
+}
+
+function finishGame(){
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  document.getElementById('finalScore').textContent=score;
+  document.getElementById('finalCorrect').textContent=`${correctCount}/${questions.length}`;
+
+  const icon=document.getElementById('resultIcon');
+  const title=document.getElementById('resultTitle');
+  const sub=document.getElementById('resultSub');
+  if(correctCount===questions.length){
+    icon.textContent="🏆"; title.textContent="Xuất sắc! Điểm tuyệt đối!";
+    sub.textContent=`${currentSet.title} (${DIFF_LABEL[sessionDifficulty]}) đã bị chinh phục hoàn toàn!`;
+  } else if(correctCount>=questions.length*0.7){
+    icon.textContent="🚀"; title.textContent="Rất tốt! Sắp tới đích rồi!";
+    sub.textContent="Chỉ còn vài trạm nữa là hoàn hảo.";
+  } else if(correctCount>=questions.length*0.4){
+    icon.textContent="🪐"; title.textContent="Cố gắng thêm chút nữa nhé!";
+    sub.textContent="Ôn lại bài và bay lần nữa nào.";
+  } else {
+    icon.textContent="🌙"; title.textContent="Hạ cánh an toàn, luyện tập thêm nhé!";
+    sub.textContent="Có thể thử độ khó Dễ hơn để làm quen trước nhé.";
+  }
+}
+</script>
+</body>
+</html>
